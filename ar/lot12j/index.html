@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Summit in augmented reality | Lot 12, Unit J</title>
+<meta name="description" content="The Summit at Big Sky Quarry, Lot 12, Unit J, as a model you can place on a table or at full size on the lot.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300..600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+<style>
+/* Aperture Global report dialect: cream or charcoal page, ink type, hairlines, square corners, no shadows */
+:root{color-scheme:light dark;
+  --ag-cream:#fbf6ec;--ag-ink:#2b2a25;--ag-charcoal:#0c1115;--ag-white:#fff;--ag-gray:#8e959c;--ag-gray-warm:#6e6c64;
+  --page:light-dark(var(--ag-cream),var(--ag-charcoal));--text:light-dark(var(--ag-ink),var(--ag-white));--text-2:light-dark(var(--ag-gray-warm),var(--ag-gray));
+  --rule:light-dark(rgba(43,42,37,.25),rgba(255,255,255,.22));--rule-strong:light-dark(rgba(43,42,37,.6),rgba(255,255,255,.55));
+  --fill:light-dark(var(--ag-ink),var(--ag-white));--on-fill:light-dark(var(--ag-white),var(--ag-ink));
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:'Archivo','Helvetica Neue',Arial,sans-serif;--track:.28em;
+  --pad:max(20px,env(safe-area-inset-left),4vw)}
+*{box-sizing:border-box;font-variant-numeric:lining-nums!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100svh;background:var(--page);color:var(--text);font:300 14px/1.65 var(--sans);display:flex;flex-direction:column}
+.lbl{margin:0;font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(16px,env(safe-area-inset-top)) var(--pad) 14px;border-bottom:1px solid var(--rule)}
+.logo{display:block;height:28px;width:auto}
+.lg-d{display:none}
+@media(prefers-color-scheme:dark){.lg-l{display:none}.lg-d{display:block}}
+main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:18px var(--pad) 0;display:grid;gap:0 48px;grid-template-columns:minmax(0,1fr);align-content:start}
+h1{margin:6px 0 0;font:400 clamp(32px,8.4vw,54px)/1.05 var(--serif);letter-spacing:.005em}
+h1 em{font-style:italic}
+.stage{position:relative;margin:14px calc(var(--pad)*-1) 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+model-viewer{display:block;width:100%;height:min(46svh,420px);background:none;--poster-color:transparent;--progress-bar-color:transparent}
+model-viewer:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.wait{position:absolute;inset:0;display:grid;place-items:center;font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2);transition:opacity .4s ease-out;pointer-events:none}
+.wait.gone{opacity:0}
+.hint{position:absolute;left:var(--pad);bottom:12px;margin:0;font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2);pointer-events:none}
+.side{display:flex;flex-direction:column;gap:18px;padding:20px 0 0}
+.actions{display:grid;gap:10px}
+.ar{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:64px;padding:13px 16px 14px;border:1px solid var(--rule-strong);border-radius:0;background:none;color:var(--text);text-align:left;cursor:pointer;font-family:var(--sans);transition:opacity .3s ease-out}
+.ar:hover{opacity:.7}
+.ar:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.ar b{font:500 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.2em}
+.ar span{font:300 13px/1.45 var(--sans);opacity:.8}
+.ar.primary{background:var(--fill);color:var(--on-fill);border-color:var(--fill)}
+.note{margin:0;font-size:13.5px;line-height:1.6;color:var(--text-2);max-width:46ch}
+.note:empty{display:none}
+.desk{display:none;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:16px;border:1px solid var(--rule)}
+.desk img{display:block;width:112px;height:112px}
+.desk p{margin:0;font-size:13.5px;line-height:1.6}
+.desk .lbl{margin-bottom:6px}
+:root[data-ar=none] .actions{display:none}
+:root[data-ar=none] .desk{display:grid}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.stats div{padding:12px 0;display:flex;flex-direction:column;gap:4px}
+.stats div+div{padding-left:14px;border-left:1px solid var(--rule)}
+.stats b{font:400 30px/1 var(--serif)}
+.stats span{font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2)}
+footer{display:flex;justify-content:space-between;gap:12px;margin-top:28px;padding:14px var(--pad) max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--rule);font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2)}
+@media(min-width:900px){
+  main{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);padding-top:34px}
+  .intro{grid-column:1/-1}
+  .stage{margin:22px 0 0;border:1px solid var(--rule)}
+  model-viewer{height:min(64vh,600px)}
+  .hint{left:16px}
+  .side{padding-top:22px}
+}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo lg-l" src="logo.svg" alt="Aperture Global Real Estate" width="126" height="28">
+  <img class="logo lg-d" src="logo-ondark.svg" alt="Aperture Global Real Estate" width="126" height="28">
+  <p class="lbl">Augmented reality</p>
+</header>
+<main>
+  <div class="intro">
+    <p class="lbl">Big Sky Quarry · Lot 12, Unit J</p>
+    <h1>The Summit, in your <em>space</em>.</h1>
+  </div>
+  <div class="stage">
+    <model-viewer id="mv" src="house.glb" alt="Exterior model of The Summit, Lot 12, Unit J" camera-controls disable-pan touch-action="pan-y" interaction-prompt="none" camera-orbit="35deg 74deg auto" min-camera-orbit="auto 20deg auto" max-camera-orbit="auto 88deg auto" field-of-view="28deg" shadow-intensity="0.9" shadow-softness="0.9" exposure="1.05" environment-image="neutral"></model-viewer>
+    <div class="wait" id="wait">Loading the model</div>
+    <p class="hint">Drag to turn · pinch to zoom</p>
+  </div>
+  <div class="side">
+    <div class="actions">
+      <button class="ar primary" type="button" data-ar="table"><b>On a table</b><span>A quarter-inch scale model, about thirteen inches long.</span></button>
+      <button class="ar" type="button" data-ar="full"><b>At full size</b><span>Actual size, about fifty-three feet long, for viewing on the lot.</span></button>
+    </div>
+    <p class="note" id="note" role="status"></p>
+    <div class="desk">
+      <img src="qr.svg" alt="QR code for this page" width="112" height="112">
+      <div><p class="lbl">On a phone or tablet</p><p>Augmented reality opens on a phone or tablet. The camera reads this code and opens the page there.</p></div>
+    </div>
+    <div class="stats">
+      <div><b>4</b><span>Bedrooms</span></div>
+      <div><b>4.5</b><span>Baths</span></div>
+      <div><b>2,378</b><span>Sq ft</span></div>
+    </div>
+  </div>
+</main>
+<footer><span>Lot 12, Unit J</span><span>apertureglobal.com</span></footer>
+<script>
+// Phones open the model in their own AR viewer: AR Quick Look on iPhone and iPad, Scene Viewer on Android.
+// Files sit next to this page, so it works wherever the folder is hosted (over https).
+const MODELS={table:{glb:'house-table.glb',usdz:'house-table.usdz',scale:true},full:{glb:'house.glb',usdz:'house.usdz',scale:false}};
+const TITLE='The Summit, Lot 12, Unit J';
+const ua=navigator.userAgent;
+const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const quickLook=(()=>{const a=document.createElement('a');return !!(a.relList&&a.relList.supports&&a.relList.supports('ar'));})();
+const android=/android/i.test(ua);
+// Quick Look only counts on iPhone and iPad: a Mac gets the code to scan instead.
+const mode=android?'android':ios?(quickLook?'quicklook':'ios-other'):'none';
+document.documentElement.dataset.ar=mode==='ios-other'?'quicklook':mode;
+const note=document.getElementById('note');
+const abs=f=>new URL(f,location.href).href;
+
+const quickLookHref=m=>abs(m.usdz)+'#allowsContentScaling='+(m.scale?1:0);
+function sceneViewerHref(m){
+  const back=new URL(location.href);back.hash='no-ar';
+  const q='file='+encodeURIComponent(abs(m.glb))+'&mode=ar_preferred&resizable='+(m.scale?'true':'false')+'&title='+encodeURIComponent(TITLE);
+  return 'intent://arvr.google.com/scene-viewer/1.0?'+q+'#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url='+encodeURIComponent(back.href)+';end;';
+}
+function launch(kind){
+  const m=MODELS[kind];
+  if(mode==='quicklook'){
+    const a=document.createElement('a');
+    a.rel='ar';a.href=quickLookHref(m);
+    a.appendChild(document.createElement('img')); // Quick Look only opens links that wrap an image
+    a.click();
+  }else if(mode==='ios-other'){
+    note.textContent='This browser cannot open augmented reality. Opening the page in Safari brings up the model in your space.';
+  }else if(mode==='android'){
+    location.href=sceneViewerHref(m);
+  }
+}
+document.querySelectorAll('[data-ar]').forEach(b=>b.addEventListener('click',()=>launch(b.dataset.ar)));
+if(location.hash==='#no-ar'){
+  note.textContent='This phone could not open augmented reality. The model above still turns and zooms.';
+  history.replaceState(null,'',location.pathname+location.search);
+}
+const mv=document.getElementById('mv'),wait=document.getElementById('wait');
+mv.addEventListener('load',()=>{wait.classList.add('gone');setTimeout(()=>wait.remove(),450);});
+mv.addEventListener('error',()=>{wait.textContent='The model did not load';});
+</script>
+</body>
+</html>
