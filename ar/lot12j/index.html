@@ -30,8 +30,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:18px var(--pad) 0;display:grid;gap:0 48px;grid-template-columns:minmax(0,1fr);align-content:start}
 h1{margin:6px 0 0;font:400 clamp(32px,8.4vw,54px)/1.05 var(--serif);letter-spacing:.005em}
 h1 em{font-style:italic}
-.stage{position:relative;margin:14px calc(var(--pad)*-1) 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-model-viewer{display:block;width:100%;height:min(46svh,420px);background:none;--poster-color:transparent;--progress-bar-color:transparent}
+.stage{position:relative;margin:14px calc(var(--pad)*-1) 0}
+model-viewer{display:block;width:100%;height:min(46svh,420px);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:none;--poster-color:transparent;--progress-bar-color:transparent}
 model-viewer:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
 .wait{position:absolute;inset:0;display:grid;place-items:center;font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2);transition:opacity .4s ease-out;pointer-events:none}
 .wait.gone{opacity:0}
@@ -61,8 +61,8 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:28px;paddi
 @media(min-width:900px){
   main{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);padding-top:34px}
   .intro{grid-column:1/-1}
-  .stage{margin:22px 0 0;border:1px solid var(--rule)}
-  model-viewer{height:min(64vh,600px)}
+  .stage{margin:22px 0 0}
+  model-viewer{height:min(64vh,600px);border:1px solid var(--rule)}
   .hint{left:16px}
   .side{padding-top:22px}
 }
