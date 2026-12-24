@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Village in 3D | Moskito Island</title>
+<meta name="description" content="The Village on Moskito Island, British Virgin Islands, as a 3D model to turn, fly through and walk around.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300..600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+/* Aperture Global report dialect: cream or charcoal page, ink type, hairlines, square corners, no shadows */
+:root{color-scheme:light dark;
+  --ag-cream:#fbf6ec;--ag-ink:#2b2a25;--ag-charcoal:#0c1115;--ag-white:#fff;--ag-gray:#8e959c;--ag-gray-warm:#6e6c64;
+  --page:light-dark(var(--ag-cream),var(--ag-charcoal));--text:light-dark(var(--ag-ink),var(--ag-white));--text-2:light-dark(var(--ag-gray-warm),var(--ag-gray));
+  --rule:light-dark(rgba(43,42,37,.25),rgba(255,255,255,.22));--rule-strong:light-dark(rgba(43,42,37,.6),rgba(255,255,255,.55));
+  --fill:light-dark(var(--ag-ink),var(--ag-white));--on-fill:light-dark(var(--ag-white),var(--ag-ink));
+  --serif:'Cormorant Garamond',Georgia,serif;--sans:'Archivo','Helvetica Neue',Arial,sans-serif;--track:.28em;
+  font-variant-numeric:lining-nums}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+/* every numeral is a lining figure; the font shorthand would otherwise reset this */
+*{font-variant-numeric:lining-nums!important}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--text);font:300 14px/1.65 var(--sans);overflow-x:clip;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.lbl,.eyebrow{margin:0;font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;padding:18px max(18px,2.4vw) 16px;border-bottom:1px solid var(--rule)}
+.eyebrow{margin-bottom:6px}
+h1{margin:0;font:400 clamp(28px,3.3vw,42px)/1.1 var(--serif);letter-spacing:.005em}
+h1 em{font-style:italic}
+.logo{display:block;height:34px;width:auto;flex-shrink:0}
+.lg-d{display:none}
+@media(prefers-color-scheme:dark){.lg-l{display:none}.lg-d{display:block}}
+:root[data-theme=light] .lg-l{display:block}:root[data-theme=light] .lg-d{display:none}
+:root[data-theme=dark] .lg-l{display:none}:root[data-theme=dark] .lg-d{display:block}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+#stage{position:relative;overflow:hidden;min-height:0;touch-action:none;background:#dfe6e8}
+#stage canvas{display:block;width:100%;height:100%;outline:none;cursor:grab}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ag-ink);padding:16px;text-align:center;font-size:13px;letter-spacing:.04em}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+/* scene labels: solid charcoal panels over the image, never translucent */
+.lab{position:absolute;left:0;top:0;padding:6px 11px 7px;background:var(--ag-charcoal);color:var(--ag-white);text-align:center;white-space:nowrap}
+.lab b{display:block;font:500 11px/1.35 var(--sans);text-transform:uppercase;letter-spacing:.2em}
+.lab span{display:block;font:300 12.5px/1.35 var(--sans);color:#c9cdd1}
+.lab.dim{background:var(--ag-white);color:var(--ag-ink);padding:4px 11px 6px}
+.lab.dim b{font:400 21px/1.1 var(--serif);text-transform:none;letter-spacing:0}
+.lab.dim span{font:400 11px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.22em;color:var(--ag-gray-warm)}
+#hint{position:absolute;left:12px;right:12px;bottom:12px;display:flex;pointer-events:none}
+#hint span{background:var(--ag-charcoal);color:#d6d9dc;padding:7px 11px;font-size:12.5px;font-weight:400;line-height:1.4}
+#where{position:absolute;top:12px;left:12px;display:none;background:var(--ag-charcoal);color:var(--ag-white);font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);padding:9px 12px}
+aside{border-left:1px solid var(--rule);overflow-y:auto;padding:22px 24px 26px;display:flex;flex-direction:column;gap:14px}
+aside>*{flex-shrink:0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.stats div{padding:12px 0 12px;display:flex;flex-direction:column;gap:4px}
+.stats div:nth-child(even){padding-left:14px;border-left:1px solid var(--rule)}
+.stats div:nth-child(n+3){border-top:1px solid var(--rule)}
+.stats b{font:400 31px/1 var(--serif);white-space:nowrap}
+.stats span{font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2)}
+.lbl{margin-top:8px}
+.seg{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));border:1px solid var(--rule-strong);margin-top:-6px}
+.seg button+button{border-left:1px solid var(--rule-strong)}
+button{font-family:var(--sans);border-radius:0;transition:opacity .3s ease-out}
+button:hover{opacity:.7}
+button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.seg button{border:0;background:none;color:var(--text);font-size:11px;font-weight:400;text-transform:uppercase;letter-spacing:.2em;line-height:1.2;min-height:44px;padding:4px 6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fill);color:var(--on-fill)}
+#placeNote{margin:-4px 0 0;font-size:13px;line-height:1.55;color:var(--text-2);min-height:6.2em}
+.tg{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:-10px}
+.tg button{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0;border:0;background:none;color:var(--text);font-size:13px;font-weight:400;cursor:pointer}
+.tg button::before{content:"";width:14px;height:14px;border:1px solid currentColor;flex-shrink:0}
+.tg button[aria-pressed=true]::before{background:linear-gradient(var(--on-fill),var(--on-fill)) center/6px 6px no-repeat var(--fill)}
+dl{margin:-6px 0 0;border-bottom:1px solid var(--rule)}
+dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline;padding:11px 0 12px;border-top:1px solid var(--rule)}
+dt{font-weight:500;font-size:14px}
+dd{margin:0;text-align:right;white-space:nowrap;font:400 19px/1.2 var(--serif)}
+dd.d{grid-column:1/-1;text-align:left;white-space:normal;font:300 12.5px/1.55 var(--sans);color:var(--text-2);margin-top:3px}
+dl.rooms div{padding:8px 0 9px}
+dl.rooms dt{font-weight:400}
+dl.rooms dd{font-size:17px}
+.cap{margin:-6px 0 0;font-size:12.5px;line-height:1.55;color:var(--text-2)}
+.note{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--text-2)}
+.pf{display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding-top:12px;border-top:1px solid var(--rule);font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:var(--track);color:var(--text-2)}
+@media(max-width:860px){html,body{height:auto}body{display:block}.app{display:block}#stage{height:64vh;min-height:340px}aside{border-left:0;padding:22px max(18px,2.4vw) 26px}.logo{height:28px}}
+@media(max-width:480px){header{align-items:flex-start;flex-direction:column-reverse}}
+.seg.places{gap:0}.seg.places button{border-left:1px solid var(--rule-strong);border-top:1px solid var(--rule-strong);margin:-1px 0 0 -1px;letter-spacing:.12em}
+.seg.places{border-right-width:1px;overflow:hidden}
+#compass{position:absolute;top:12px;right:12px;width:52px;height:52px;background:var(--ag-charcoal)}
+#compass svg{display:block;width:100%;height:100%}
+#bar{width:min(260px,60vw);height:1px;background:rgba(43,42,37,.25);margin:14px auto 0}#bar i{display:block;height:1px;width:0;background:var(--ag-ink)}
+.lab{will-change:transform}
+@media(max-width:860px){.lab span{display:none}.lab{padding:5px 8px 6px}.lab b{font-size:11px;letter-spacing:.12em}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <p class="eyebrow">Moskito Island · British Virgin Islands</p>
+    <h1>The Village, from <em>every side</em>.</h1>
+  </div>
+  <img class="logo lg-l" src="logo.svg" alt="Aperture Global Real Estate" width="153" height="34">
+  <img class="logo lg-d" src="logo-ondark.svg" alt="Aperture Global Real Estate" width="153" height="34">
+</header>
+<div class="app">
+  <main id="stage">
+    <div id="load"><div><span id="loadText">Loading the island…</span><div id="bar"><i></i></div></div></div>
+    <div id="labels" style="visibility:hidden"></div>
+    <div id="where"></div>
+    <div id="compass" hidden><svg viewBox="0 0 52 52" role="img" aria-label="Compass"><g id="needle"><path d="M26 9l5 17h-10z" fill="#fff"/><path d="M26 43l5-17h-10z" fill="#5b646b"/><text x="26" y="8.5" text-anchor="middle" font-family="Archivo,sans-serif" font-size="8" font-weight="600" fill="#fff">N</text></g></svg></div>
+    <div id="hint"><span id="hintText">Drag to orbit · scroll to zoom · right-drag to pan</span></div>
+  </main>
+  <aside>
+    <div class="stats">
+      <div><b>10</b><span>Bedrooms</span></div>
+      <div><b>11</b><span>Thatched roofs</span></div>
+      <div><b>≈ 196′</b><span>Above the sea</span></div>
+      <div><b>≈ 450′</b><span>End to end</span></div>
+    </div>
+    <p class="lbl">View</p>
+    <div class="seg" role="group" aria-label="View">
+      <button id="v-orbit" aria-pressed="true">Orbit</button>
+      <button id="v-walk" aria-pressed="false">Walk around</button>
+    </div>
+    <p class="lbl">Go to</p>
+    <div class="seg places" style="--n:3" role="group" aria-label="Go to" id="places"></div>
+    <p id="placeNote" aria-live="polite"></p>
+    <p class="lbl">Show</p>
+    <div class="tg">
+      <button id="t-lab" aria-pressed="true">Labels</button>
+      <button id="t-eve" aria-pressed="false">Evening</button>
+    </div>
+    <p class="lbl">Roof to roof</p>
+    <dl>
+      <div><dt>Main Pavilion</dt><dd>≈ 72′ × 55′</dd><dd class="d">A hipped roof with the crow’s nest cut into its ridge. Open to the pool on the west, stone and timber doors on the lawn side.</dd></div>
+      <div><dt>Primary Suite</dt><dd>≈ 61′ × 52′</dd><dd class="d">An oval on its own round terrace at the western edge, with an upper terrace cut into the thatch.</dd></div>
+      <div><dt>Dining Pavilion</dt><dd>≈ 52′ × 49′</dd><dd class="d">Dining and kitchen, between the pool deck and the hillside.</dd></div>
+      <div><dt>Treetops 1, 2 and 3</dt><dd>≈ 49′ × 38′</dd><dd class="d">Three ovals stepping down the ridge, each with a curved deck facing north to the sea.</dd></div>
+      <div><dt>Lookouts 7 and 8</dt><dd>≈ 38′ × 29′</dd><dd class="d">Timber cabins below the dining pavilion, with decks facing south.</dd></div>
+      <div><dt>Lookout 9</dt><dd>≈ 48′ × 34′</dd><dd class="d">Two levels, beside the garage at the end of the drive.</dd></div>
+      <div><dt>Swim-up bar</dt><dd>≈ 29′ across</dd><dd class="d">A round thatched bar at the south end of the upper pool.</dd></div>
+      <div><dt>Upper pool</dt><dd>≈ 108′ long</dd><dd class="d">Wraps two sides of the Main Pavilion, around the sunken fire pit. A slide drops to the lower pool.</dd></div>
+      <div><dt>Hideouts</dt><dd>Lower level</dd><dd class="d">Two suites under the pavilion terrace, facing north.</dd></div>
+    </dl>
+    <p class="note">Built from the floor plans and the aerial photographs. The plans carry no scale and no heights, so positions, roof sizes, levels and the shape of the headland were measured from overlapping overhead photographs with recorded camera positions. Sizes run to the edge of the thatch and should be good to about two percent. Walls set back under the roofs, window positions and planting are approximate. The rest of the island and the hills across the channel are scenery.</p>
+    <footer class="pf"><span>The Village</span><span>apertureglobal.com</span></footer>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="model.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>
