@@ -1,7 +1,10 @@
 /* Viewer: picks a home, lifts its pieces on and off, and moves the camera. The homes are built in house.js from plans.js. */
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const stage=$('#stage'),load=$('#load');
+const stage=$('#stage'),load=$('#load'),small=matchMedia('(max-width:860px)');
+// on a phone the model and its controls come first; the home picker and the details follow
+const order=()=>small.matches?$('aside').insertBefore($('#g-home'),$('#g-more')):$('aside').prepend($('#g-home'));order();small.addEventListener('change',order);
+for(const b of $$('.fold>button'))b.addEventListener('click',()=>b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true')));
 if(!window.THREE||!THREE.OrbitControls){load.textContent='The 3D engine did not load. Check your connection and reload the page.';}
 else{
 const T=THREE,L12=window.LOT12;
@@ -116,8 +119,16 @@ function flyTo(p,t,ms=850){if(reduce||ms===0){camera.position.copy(p);controls.t
 function stepFly(now){let k=Math.min(1,(now-fly.s)/fly.ms);k=k<.5?2*k*k:1-((-2*k+2)**2)/2;const {s0,s1}=fly,sp=new T.Spherical(s0.radius+(s1.radius-s0.radius)*k,Math.max(.0008,s0.phi+(s1.phi-s0.phi)*k),s0.theta+fly.dth*k);
   controls.target.lerpVectors(fly.t0,fly.t1,k);camera.position.setFromSpherical(sp).add(controls.target);camera.lookAt(controls.target);wake(3);if(k>=1){fly=null;controls.enabled=view!=='walk';controls.update();}}
 const hints=touch?{orbit:'Drag to turn · pinch to zoom',top:'Pinch to zoom · two fingers to move',walk:'Drag to look · tap where you want to go'}:{orbit:'Drag to turn · scroll to zoom · right-drag to move',top:'Scroll to zoom · right-drag to move',walk:'Drag to look · click where you want to go · WASD or arrow keys, Shift to run · Esc to leave'};
+// on a phone the page scrolls past the model until it is tapped; Done, leaving it with the mouse, or scrolling it away lets go
+const idle=v=>stage.classList.toggle('idle',v),shield=$('#shield'),done=$('#done');el.tabIndex=-1;
+shield.addEventListener('click',()=>{idle(false);el.focus({preventScroll:true});});done.addEventListener('click',()=>idle(true));
+stage.addEventListener('mouseleave',e=>{if(!touch&&!e.buttons)idle(true);});new IntersectionObserver(q=>{if(!q[q.length-1].isIntersecting)idle(true);},{threshold:.15}).observe(stage);
+const tapHints={orbit:'to explore the home',top:'to move the plan view',walk:'to look around'};
+// a choice made further down the page brings the model back into view
+function toModel(){if(small.matches&&stage.getBoundingClientRect().top<-60)scrollTo({top:0,behavior:reduce?'auto':'smooth'});}
+$('aside').addEventListener('click',e=>{if(e.target.closest('#homes button,#rooms button,#open button,[data-view],[data-side]'))toModel();});
 function setSide(k){side=k;for(const b of $$('[data-side]'))press(b,b.dataset.side===k);}
-function setView(v,quiet){const was=view;view=v;for(const b of $$('[data-view]'))press(b,b.dataset.view===v&&!side);$('#hintText').textContent=hints[v];stage.classList.toggle('walking',v==='walk');$('#where').style.display=v==='walk'?'block':'none';
+function setView(v,quiet){const was=view;view=v;for(const b of $$('[data-view]'))press(b,b.dataset.view===v&&!side);$('#hintText').textContent=$('#shieldHint').textContent=hints[v];$('#shieldText').textContent=`${touch?'Tap':'Click'} ${tapHints[v]}`;stage.classList.toggle('walking',v==='walk');$('#where').style.display=v==='walk'?'block':'none';
   camera.fov=v==='walk'?66:40;camera.updateProjectionMatrix();lift0();controls.enabled=v!=='walk';controls.minPolarAngle=0;ring.visible=false;path=null;
   if(v==='walk'){fly=null;setSide(null);press($('[data-view=walk]'),true);apart=false;show(H.pieces,{instant:true});goTo(1);}
   else{if(was==='walk'){paintPieces();for(const d of H.doors){d.t=0;d.set(0);}}if(!quiet)flyTo(...frame(),was==='walk'?0:850);}
@@ -237,10 +248,10 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
 /* ---------- start, and keep the view across reloads ---------- */
 function start(d){d=d||{};
   const hash=location.hash.slice(1).toUpperCase(),u=L12.homes.some(h=>h.unit===hash)?hash:d.unit||'A';
-  setLabels(d.showLabels!==false);setFurn(d.showFurn!==false);setDims(!!d.showDims);setEvening(!!d.evening);
+  setLabels(d.showLabels??!small.matches);setFurn(d.showFurn!==false);setDims(!!d.showDims);setEvening(!!d.evening);
   pick(u,{fresh:true,quiet:true,shown:d.shown,apart:d.apart});new ResizeObserver(resize).observe(stage);resize();
   if(['front','right','back','left'].includes(d.side))setSide(d.side);setView(['top','walk'].includes(d.view)?d.view:'orbit',true);if(view!=='walk')flyTo(...frame(),0);
-  renderer.shadowMap.needsUpdate=true;load.remove();requestAnimationFrame(tick);}
+  renderer.shadowMap.needsUpdate=true;load.remove();shield.hidden=false;requestAnimationFrame(tick);}
 addEventListener('hashchange',()=>{const u=location.hash.slice(1).toUpperCase();if(L12.homes.some(h=>h.unit===u)&&u!==H.home.unit)pick(u);});
 window.LOT12.app={SC,settleMood(){stepMood(0,1);},takeMirror,pick,show,setView,setSide,flyTo,frame,goTo,route,step,stepWalk,keys:K,follow(p){path=p;going=RUN;},get walking(){return !!path;},setFurn,setEvening,setDims,setLabels,openTo,look,camera,controls,scene,renderer,wake,get home(){return H;},get at(){return {x:pos.x,z:pos.y,feet,yaw};},set at(v){pos.set(v.x,v.z);feet=v.feet;eye=feet+EYE;if(v.yaw!=null)yaw=v.yaw;if(v.pitch!=null)pitch=v.pitch;wake(20);},set apart(v){apart=v;settle(true);paintPieces();}};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
