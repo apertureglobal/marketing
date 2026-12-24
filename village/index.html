@@ -90,6 +90,9 @@ dl.rooms dd{font-size:17px}
 #bar{width:min(260px,60vw);height:1px;background:rgba(43,42,37,.25);margin:14px auto 0}#bar i{display:block;height:1px;width:0;background:var(--ag-ink)}
 .lab{will-change:transform}
 @media(max-width:860px){.lab span{display:none}.lab{padding:5px 8px 6px}.lab b{font-size:11px;letter-spacing:.12em}}
+.lnk{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:11px 14px 12px;border:1px solid var(--rule-strong);color:var(--text);text-decoration:none;transition:opacity .3s ease-out}
+.lnk:hover{opacity:.7}.lnk:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.lnk b{font:500 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.2em}.lnk span{font:300 13px/1.45 var(--sans);color:var(--text-2)}
 </style>
 </head>
 <body>
@@ -129,6 +132,8 @@ dl.rooms dd{font-size:17px}
       <button id="t-lab" aria-pressed="true">Labels</button>
       <button id="t-eve" aria-pressed="false">Evening</button>
     </div>
+    <p class="lbl">In your space</p>
+    <a class="lnk" href="https://apertureglobal.github.io/marketing/ar/village/"><b>Augmented reality</b><span>Place the estate on a table or the floor with a phone.</span></a>
     <p class="lbl">Roof to roof</p>
     <dl>
       <div><dt>Main Pavilion</dt><dd>≈ 72′ × 55′</dd><dd class="d">A hipped roof with the crow’s nest cut into its ridge. Open to the pool on the west, stone and timber doors on the lawn side.</dd></div>
