@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Village in augmented reality | Moskito Island</title>
-<meta name="description" content="The Village on Moskito Island, British Virgin Islands, as a model you can place on a table or on the floor and walk around.">
+<title>The Village in augmented reality | Moskito</title>
+<meta name="description" content="The Village on Moskito, British Virgin Islands, as a model you can place on a table or on the floor and walk around.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,7 +79,7 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:28px;paddi
 </header>
 <main>
   <div class="intro">
-    <p class="lbl">Moskito Island · British Virgin Islands</p>
+    <p class="lbl">Moskito · British Virgin Islands</p>
     <h1>The Village, in your <em>space</em>.</h1>
   </div>
   <div class="stage">
@@ -111,7 +111,7 @@ footer{display:flex;justify-content:space-between;gap:12px;margin-top:28px;paddi
 // Phones open the model in their own AR viewer: AR Quick Look on iPhone and iPad, Scene Viewer on Android.
 // Files sit next to this page, so it works wherever the folder is hosted (over https).
 const MODELS={table:{glb:'village-table.glb',usdz:'village-table.usdz',scale:true},floor:{glb:'village-floor.glb',usdz:'village-floor.usdz',scale:true}};
-const TITLE='The Village, Moskito Island';
+const TITLE='The Village, Moskito';
 const ua=navigator.userAgent;
 const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const quickLook=(()=>{const a=document.createElement('a');return !!(a.relList&&a.relList.supports&&a.relList.supports('ar'));})();

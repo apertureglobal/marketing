@@ -1,4 +1,4 @@
-/* The Village, Moskito Island. Builds the 3D scene from site.json (traced plan) and terrain.json (measured ground).
+/* The Village, Moskito. Builds the 3D scene from site.json (traced plan) and terrain.json (measured ground).
    Plan coordinates are x (local east), n (local north), z (height). One unit is 1.02 m and the sea is z = 8.6.
    In the scene: X = x, Y = z - 8.6, Z = -n. */
 window.buildVillage = function (T, S, TD, img, opt) {
