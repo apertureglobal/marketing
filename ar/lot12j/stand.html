@@ -12,14 +12,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300..600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-<!-- 8th Wall open source engine 0.1.0, image targets only. MIT License, (c) 2026 Niantic Spatial, Inc. See xr/LICENSE -->
-<script async src="xr/xr.js" data-preload-chunks="slam"></script>
+<!-- This product includes the XR Engine software developed by Niantic Spatial, Inc. Copyright (c) 2026 Niantic Spatial, Inc.
+     All rights reserved. Used unmodified under the XR Engine License Agreement, which includes its disclaimer of warranties:
+     https://github.com/8thwall/engine/blob/main/LICENSE -->
+<script async src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js" crossorigin="anonymous" data-preload-chunks="slam"></script>
 <style>
 /* Aperture Global report dialect over a camera view: solid charcoal panels, hairlines, square corners, no shadows */
 :root{--charcoal:#0c1115;--white:#fff;--gray:#8e959c;--rule:rgba(255,255,255,.22);--serif:'Cormorant Garamond',Georgia,serif;--sans:'Archivo','Helvetica Neue',Arial,sans-serif;--pad:max(20px,env(safe-area-inset-left))}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--charcoal);color:var(--white);font:300 15px/1.55 var(--sans);-webkit-text-size-adjust:100%;overscroll-behavior:none}
-#view{position:fixed;inset:0;width:100%!important;height:100%!important;display:block} /* three.js writes its own size on the canvas */
+#view{position:fixed;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} /* three.js writes its own size on the canvas */
 .lbl{margin:0;font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.28em}
 .bar{position:fixed;z-index:2;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(12px,env(safe-area-inset-top)) var(--pad) 12px;background:var(--charcoal);border-bottom:1px solid var(--rule)}
 .bar img{display:block;height:26px;width:auto}
@@ -32,137 +34,280 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--charcoal);color:
 .acts[hidden]{display:none}
 .acts button,.acts a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border:1px solid rgba(255,255,255,.55);border-radius:0;background:none;color:inherit;text-decoration:none;font:500 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.2em;cursor:pointer}
 .acts button{background:var(--white);color:var(--charcoal);border-color:var(--white)}
+.acts button.quiet{background:none;color:inherit;border-color:rgba(255,255,255,.55)}
+.credit{margin:14px 0 0;color:var(--gray);font-size:12px;line-height:1.5}
+.credit a{color:inherit}
+body:not([data-state=intro]) .credit{display:none}
 .acts :focus-visible,.bar a:focus-visible{outline:2px solid var(--white);outline-offset:3px}
 /* the printed mark, drawn as a guide while the page looks for it */
 .guide{position:fixed;z-index:1;left:50%;top:46%;width:min(56vw,260px);transform:translate(-50%,-50%);opacity:0;transition:opacity .3s ease-out;pointer-events:none}
-[data-state=scan] .guide{opacity:.9}
+[data-state=scan] .guide,[data-state=intro] .guide{opacity:.9}
 @media(orientation:landscape) and (max-height:520px){.bar{padding-top:4px;padding-bottom:4px}.panel{right:auto;width:min(330px,42vw);padding-top:10px;border-right:1px solid var(--rule)}.panel h1{font-size:24px}.guide{width:150px;top:52%}}
 @media(prefers-reduced-motion:reduce){.guide{transition:none}}
 </style>
 </head>
-<body data-state="load">
+<body data-state="intro">
 <canvas id="view"></canvas>
 <svg class="guide" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M2 26V2h24M174 2h24v24M198 174v24h-24M26 198H2v-24"/><circle cx="100" cy="100" r="22"/><path d="M100 50v100M50 100h100"/></svg>
 <header class="bar"><img src="logo-ondark.svg" alt="Aperture Global Real Estate" width="117" height="26"><a class="lbl" href="./">Close</a></header>
 <section class="panel" role="status">
   <p class="lbl">Big Sky Quarry · Lot 12</p>
   <h1>The Summit</h1>
-  <p class="msg" id="msg">Getting the camera ready.</p>
-  <div class="acts" id="acts" hidden><button type="button" id="again">Try again</button><a href="./">Other views</a></div>
+  <p class="msg" id="msg">Point your phone at the mark on top of the column and the home stands on it. Away from the column, place it on any table or floor.</p>
+  <div class="acts" id="acts"><button type="button" id="go">Start camera</button></div>
+  <p class="credit">Tracking by 8th Wall. © 2026 Niantic Spatial, Inc. <a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">License and disclaimers</a></p>
 </section>
 <script>
-// Finds the print on top of the display column in the camera picture and stands the home on its mark.
-// The column is 24 in square. Each target is the middle 18 x 24 in of a top design, so its center is the mark; sizes below are
-// in inches from the mark: x to the right, y toward the back panel, z up. Both designs are listed until one is printed.
-const TOP_IN=24, HOME='house-table.glb', INCHES_PER_METER=39.3701, ART=2304, PX=96;
+// Looks for the print on top of the display column, stands the home on its mark once, then leaves it there: from then on the
+// phone's own movement keeps the home in place, seen or not, and people can move, resize and turn it. The mark is only used
+// again if the home has drifted off it. With no mark in view, a tap places the home.
+// World units are inches. The top is 24 in square; each target is the middle 18 x 24 in of a top design, so its center is the mark.
+// Both designs are listed until one is printed. In the mark's frame x runs right, y toward the back panel, z up.
+const TOP_IN=24, HOME='house-table.glb', INCHES_PER_METER=39.3701, ART=2304, PX=96, EYE_HEIGHT=24, SEARCH_MS=7000;
 const CROP={left:288,top:0,width:1728,height:2304}, CROPS=[{file:'top-bold',...CROP},{file:'top-light',...CROP}];
-let round=0;
-// The engine only starts a target afresh when its image address changes, so each round gets new addresses for the same
-// files, already in memory. Without this a restarted search would continue from the pose that was just thrown out.
-const loadCrops=()=>Promise.all(CROPS.map(async c=>{const r=await fetch('target/'+c.file+'.png');if(!r.ok)throw new Error('target '+r.status);c.blob=await r.blob();}));
-const targets=()=>CROPS.map((c,i)=>({name:i+'.'+round,type:'PLANAR',imagePath:freshUrl(c),metadata:null,
-  properties:{left:c.left,top:c.top,width:c.width,height:c.height,isRotated:false,originalWidth:ART,originalHeight:ART}}));
-function freshUrl(c){const old=c.url;c.url=URL.createObjectURL(c.blob);if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);return c.url;}
 const MSG={
   load:'Getting the camera ready.',
   scan:'Point your phone at the mark on top of the column.',
-  far:'Step back until the whole top of the column is in view.',
-  found:'Walk around the column to see each side.',
-  lost:'Point your phone back at the top of the column.',
+  free:'No mark in view. Tap a table or the floor to place the home there.',
+  tap:'Tap a table or the floor to place the home there.',
+  miss:'Point your phone down at a table or the floor, then tap.',
+  placed:'Drag to move it. Pinch to resize. Twist to turn it.',
+  slow:'Move your phone slowly for a moment.',
   denied:'The camera is turned off for this page. Allow the camera, then try again.',
+  motion:'This page needs motion access to hold the home in place. Close it, scan the code again and choose Allow.',
   failed:'This browser could not open the camera view. The other views still work.'};
-const body=document.body,msg=document.getElementById('msg'),acts=document.getElementById('acts');
-function show(state,text,stuck){body.dataset.state=state;if(msg.textContent!==MSG[text])msg.textContent=MSG[text];acts.hidden=!stuck;}
-document.getElementById('again').addEventListener('click',()=>location.reload());
+const BTN={
+  look:['Find the mark',()=>search(),true],
+  any:['Place it anywhere',()=>free('tap'),true],
+  again:['Place again',()=>search(),true],
+  retry:['Try again',()=>location.reload()],
+  other:['Other views',()=>{location.href='./';},true]};
+const body=document.body,msg=document.getElementById('msg'),acts=document.getElementById('acts'),view=document.getElementById('view');
+let state='intro';
+function say(text){if(msg.textContent!==MSG[text])msg.textContent=MSG[text];}
+function show(next,text,...buttons){
+  state=body.dataset.state=next;say(text);
+  acts.replaceChildren(...buttons.map(k=>{const [t,run,quiet]=BTN[k],b=document.createElement('button');b.type='button';b.textContent=t;if(quiet)b.className='quiet';b.addEventListener('click',run);return b;}));
+  acts.hidden=!buttons.length;
+}
+const stop=text=>show('stop',text,'retry','other');
 
-const T=THREE,anchor=new T.Group(),home=new T.Group();
-anchor.visible=false;anchor.add(home);
+const T=THREE,UP=new T.Vector3(0,1,0);
+// anchor: the mark, or the tapped spot. model: what the visitor changed since. home: the house, its light and its shadow.
+const anchor=new T.Group(),model=new T.Group(),home=new T.Group(),ring=new T.Group();
+anchor.visible=ring.visible=false;anchor.add(model);model.add(home);
 home.rotation.x=Math.PI/2; // the home stands up from the print
-const goal={p:new T.Vector3(),q:new T.Quaternion(),s:1},n=new T.Vector3(),eye=new T.Vector3(),qi=new T.Quaternion();
-let good=0,seenAt=0,resetAt=0,startedAt=0,everFound=false,failed=false;
-const stats={resets:0,rejected:0};
+const stats={resets:0,rejected:0,updates:0,nudges:0,placedBy:''};
+let camera=null,key=null;
 
-// A flat print has two camera positions that look nearly alike, one the mirror of the other. The wrong one puts the
-// viewer below the horizon of the top or behind the back panel, so either sign means: discard it and look again.
-function plausible(d,c){
-  const cam=XR8.Threejs.xrScene().camera;
+/* ---------- finding the mark, once ---------- */
+let round=0,good=0,resetAt=0,searchAt=0,off=0,easing=false;
+// The engine only starts a target afresh when its image address changes, so each round gets new addresses for the same
+// files, already in memory. Without this a restarted search would continue from a pose that was just thrown out.
+const loadCrops=()=>Promise.all(CROPS.map(async c=>{const r=await fetch('target/'+c.file+'.png');if(!r.ok)throw new Error('target '+r.status);c.blob=await r.blob();}));
+function freshUrl(c){const old=c.url;c.url=URL.createObjectURL(c.blob);if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);return c.url;}
+const targets=()=>CROPS.map((c,i)=>({name:i+'.'+round,type:'PLANAR',imagePath:freshUrl(c),metadata:null,
+  properties:{left:c.left,top:c.top,width:c.width,height:c.height,isRotated:false,originalWidth:ART,originalHeight:ART}}));
+function reload(){resetAt=performance.now();round++;good=0;stats.resets++;XR8.XrController.configure({imageTargetData:targets()});}
+
+const goal={p:new T.Vector3(),q:new T.Quaternion(),s:1},last={p:new T.Vector3(),q:new T.Quaternion(),s:1};
+const n=new T.Vector3(),eye=new T.Vector3(),qi=new T.Quaternion(),vx=new T.Vector3(),vy=new T.Vector3(),mx=new T.Matrix4();
+// A flat print has two camera positions that look nearly alike, one the mirror of the other. The wrong one puts the viewer
+// below the horizon of the top or behind the back panel, or leaves the top tilted. Any of these means: look again.
+function readMark(d,c){
   goal.q.set(d.rotation.x,d.rotation.y,d.rotation.z,d.rotation.w);goal.s=d.scale/(c.height/PX);
   goal.p.set((ART/2-c.left-c.width/2)/PX,(c.top+c.height/2-ART/2)/PX,0).multiplyScalar(goal.s).applyQuaternion(goal.q).add(d.position); // from the crop's center to the mark
-  n.set(0,0,1).applyQuaternion(goal.q).applyQuaternion(qi.copy(cam.quaternion).invert()); // the print's upward direction as the phone sees it
-  eye.copy(cam.position).sub(goal.p).applyQuaternion(qi.copy(goal.q).invert()).divideScalar(goal.s); // viewer, in inches from the mark
-  return n.y>-.08&&eye.z>2&&eye.y<11;
+  eye.copy(camera.position).sub(goal.p).applyQuaternion(qi.copy(goal.q).invert()).divideScalar(goal.s); // viewer, in inches from the mark
+  n.set(0,0,1).applyQuaternion(goal.q);
+  const level=n.dot(UP);
+  const tilt=n.applyQuaternion(qi.copy(camera.quaternion).invert()).y; // how far the print faces up, as the phone sees it
+  if(eye.z<=2)return false;
+  if(level>.87){
+    if(tilt<=-.08||eye.y>=11)return false;
+    // the top is level, so use the phone's own sense of level for a home that stands dead upright
+    vy.set(0,1,0).applyQuaternion(goal.q);vy.y=0;vy.normalize();vx.crossVectors(vy,UP);goal.q.setFromRotationMatrix(mx.makeBasis(vx,vy,UP));
+  }else if(Math.abs(level)>.3||tilt<-.45)return false; // otherwise only a print upright on a screen or wall
+  return true;
 }
-const lastGood=[];
-function track({detail:d}){
+const apart=(a,b)=>a.p.distanceTo(b.p)/a.s+a.q.angleTo(b.q)*10+Math.abs(Math.log(a.s/b.s))*20; // in rough inches
+function mark({detail:d}){
   const [i,r]=d.name.split('.').map(Number);
-  if(r!==round)return;
+  if(r!==round||state==='placed'&&stats.placedBy!=='mark'||state==='free'&&chosen)return;
   const now=performance.now();
-  if(!plausible(d,CROPS[i])){
-    stats.rejected++;
-    if(now-Math.max(seenAt,resetAt)>350){resetAt=now;round++;good=0;stats.resets++;XR8.XrController.configure({imageTargetData:targets()});}
+  if(!readMark(d,CROPS[i])){
+    stats.rejected++;good=0;
+    if(state!=='placed'&&now-resetAt>350)reload();
     return;
   }
-  // if both designs report at once, follow the first in the list
-  lastGood[i]=now;for(let k=0;k<i;k++)if(now-(lastGood[k]||-1e9)<120)return;
-  seenAt=now;good++;
-  if(!anchor.visible){
-    if(good<3)return; // a few agreeing frames before anything appears
-    anchor.position.copy(goal.p);anchor.quaternion.copy(goal.q);anchor.scale.setScalar(goal.s);anchor.visible=true;everFound=true;show('found','found');
+  stats.updates++;sight(goal);
+  if(state!=='placed'){
+    good=good&&apart(goal,last)<1.5?good+1:1; // a few agreeing frames before anything appears
+    last.p.copy(goal.p);last.q.copy(goal.q);last.s=goal.s;
+    if(good<4)return;
+    setAnchor(goal);off=0;easing=false;put('mark');
+    return;
+  }
+  const gap=apart(goal,{p:anchor.position,q:anchor.quaternion,s:anchor.scale.x});
+  off=gap>.75?off+1:0;
+  if(off>5&&!easing){easing=true;stats.nudges++;}
+  if(!easing)return;
+  const k=gap>3?.25:.12;
+  anchor.position.lerp(goal.p,k);anchor.quaternion.slerp(goal.q,k);anchor.scale.setScalar(anchor.scale.x+(goal.s-anchor.scale.x)*k);
+  if(gap<.15){easing=false;off=0;}
+}
+// The tracker is exact about the direction of the mark and its size in the picture, but only guesses how far away it is. So the
+// distance comes from sighting it: lines from each phone position to the mark cross where it is. Until the phone has moved
+// enough for that, the top counts as the surface the engine starts from, height zero.
+const A=new T.Matrix3(),b=new T.Vector3(),dir=new T.Vector3(),spot=new T.Vector3(),lastEye=new T.Vector3(),start=new T.Vector3();
+let sights=0,misses=0;
+function sight(g){
+  const level=n.set(0,0,1).applyQuaternion(g.q).y>.87,C=camera.position;
+  dir.copy(g.p).sub(C);const far=dir.length();dir.divideScalar(far);
+  // sightings that no longer meet mean the phone lost its bearings for a moment: start over from here
+  if(sights){const miss=vx.copy(spot).sub(C).cross(dir).length();misses=miss>2.5?misses+1:0;if(misses>5)sights=0;}
+  if(!sights){A.set(0,0,0,0,0,0,0,0,0);b.set(0,0,0);start.copy(g.p);misses=0;lastEye.set(1e9,0,0);}
+  if(lastEye.distanceTo(C)>.6){
+    lastEye.copy(C);sights++;
+    const e=A.elements,D=[dir.x,dir.y,dir.z];
+    for(let r=0;r<3;r++){let bb=0;for(let c=0;c<3;c++){const w=(r===c?1:0)-D[r]*D[c];e[c*3+r]=e[c*3+r]*.97+w;bb+=w*C.getComponent(c);}b.setComponent(r,b.getComponent(r)*.97+bb);}
+  }
+  const M=A.clone(),v=b.clone(),m=M.elements;
+  if(level)m[4]+=.12;else{for(const k of [0,4,8])m[k]+=.02;v.addScaledVector(start,.02);}
+  spot.copy(v.applyMatrix3(M.invert()));
+  const d=vx.copy(spot).sub(C).dot(dir);
+  if(!(d>far*.2&&d<far*5))return;
+  // keep the exact direction just read, at the sighted distance
+  g.p.copy(C).addScaledVector(dir,d);g.s*=d/far;
+}
+function setAnchor(g){anchor.position.copy(g.p);anchor.quaternion.copy(g.q);anchor.scale.setScalar(g.s);}
+
+/* ---------- placing and handling the home ---------- */
+const want={x:0,y:0,turn:0,size:1},now3={x:0,y:0,turn:0,size:1};
+function put(by){
+  Object.assign(want,{x:0,y:0,turn:0,size:1});Object.assign(now3,{x:0,y:0,turn:0,size:.92});
+  stats.placedBy=by;anchor.visible=true;ring.visible=false;show('placed','placed','again');
+}
+function search(){anchor.visible=ring.visible=false;searchAt=performance.now();good=0;sights=0;touches.clear();grip=null;show('scan','scan','any');}
+let chosen=false; // whether the visitor asked to place it themselves; if not, the mark still wins when it comes into view
+function free(text){chosen=text==='tap';show('free',text,'look');}
+const ray=new T.Raycaster(),plane=new T.Plane(),hit=new T.Vector3(),ndc=new T.Vector2();
+function onPlane(x,y,point,up){ // where a touch meets a surface, or false near the horizon
+  ray.setFromCamera(ndc.set(x/innerWidth*2-1,1-y/innerHeight*2),camera);
+  plane.setFromNormalAndCoplanarPoint(up,point);
+  return ray.ray.direction.dot(up)*Math.sign(plane.distanceToPoint(camera.position))<-.12&&!!ray.ray.intersectPlane(plane,hit);
+}
+const FLOOR=new T.Vector3();
+function placeAt(x,y){
+  if(!onPlane(x,y,FLOOR,UP)){say('miss');return;}
+  vy.copy(hit).sub(camera.position);vy.y=0;vy.normalize();vx.crossVectors(vy,UP); // front of the home toward the visitor
+  anchor.position.copy(hit);anchor.quaternion.setFromRotationMatrix(mx.makeBasis(vx,vy,UP));anchor.scale.setScalar(1);
+  put('tap');
+}
+const touches=new Map();let grip=null;
+const up=new T.Vector3(),local=p=>anchor.worldToLocal(p);
+function regrip(){
+  const t=[...touches.values()];grip=null;
+  if(state!=='placed'||!t.length)return;
+  if(t.length===1){
+    up.set(0,0,1).applyQuaternion(anchor.quaternion);
+    model.getWorldPosition(vx);if(!onPlane(t[0].x,t[0].y,vx,up))return;
+    local(hit);grip={kind:'move',x:want.x-hit.x,y:want.y-hit.y};
   }else{
-    // steady when still, quick when the phone moves
-    const off=anchor.position.distanceTo(goal.p)/goal.s+anchor.quaternion.angleTo(goal.q)*12,k=Math.min(1,.25+off*1.5);
-    anchor.position.lerp(goal.p,k);anchor.quaternion.slerp(goal.q,k);anchor.scale.setScalar(anchor.scale.x+(goal.s-anchor.scale.x)*k);
+    const [a,b]=t;grip={kind:'shape',d:Math.hypot(b.x-a.x,b.y-a.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x),size:want.size,turn:want.turn,sizing:false,turning:false};
   }
 }
+function drag(){
+  const t=[...touches.values()];if(!grip||state!=='placed')return;
+  if(grip.kind==='move'){
+    up.set(0,0,1).applyQuaternion(anchor.quaternion);model.getWorldPosition(vx);
+    if(!onPlane(t[0].x,t[0].y,vx,up))return;
+    local(hit);const x=hit.x+grip.x,y=hit.y+grip.y,r=Math.hypot(x,y),k=Math.min(1,240/(r||1));want.x=x*k;want.y=y*k;
+  }else{
+    const [a,b]=t,ratio=Math.hypot(b.x-a.x,b.y-a.y)/grip.d;let turn=Math.atan2(b.y-a.y,b.x-a.x)-grip.a;
+    turn=Math.atan2(Math.sin(turn),Math.cos(turn));
+    // a pinch should not also turn the home, nor a twist resize it, until the fingers clearly mean it
+    if(!grip.sizing&&Math.abs(ratio-1)>.06){grip.sizing=true;grip.d*=ratio;}
+    if(!grip.turning&&Math.abs(turn)>.12){grip.turning=true;grip.a+=turn;}
+    if(grip.sizing)want.size=Math.min(12,Math.max(.25,grip.size*Math.hypot(b.x-a.x,b.y-a.y)/grip.d));
+    if(grip.turning){let d=Math.atan2(b.y-a.y,b.x-a.x)-grip.a;d=Math.atan2(Math.sin(d),Math.cos(d));grip.a+=d;want.turn-=d;}
+  }
+}
+view.addEventListener('pointerdown',e=>{
+  try{view.setPointerCapture(e.pointerId);}catch(_){}
+  if(state==='free'&&!touches.size){touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,tap:true});return;}
+  if(touches.size<2){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});regrip();}
+});
+view.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t)return;t.x=e.clientX;t.y=e.clientY;drag();});
+function lift(e){
+  const t=touches.get(e.pointerId);if(!t)return;touches.delete(e.pointerId);
+  if(t.tap&&e.type==='pointerup'&&state==='free'&&Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<18)placeAt(e.clientX,e.clientY);
+  regrip();
+}
+view.addEventListener('pointerup',lift);view.addEventListener('pointercancel',lift);
+for(const g of ['gesturestart','gesturechange','contextmenu'])document.addEventListener(g,e=>e.preventDefault());
+
+/* ---------- the engine's frame loop ---------- */
+const loader=new T.GLTFLoader(),house=new Promise((ok,no)=>loader.load(HOME,ok,undefined,no));
+let lastFrame=0,limitedAt=0;
 const standModule={
   name:'stand',
   onStart(){
-    const {scene,camera,renderer}=XR8.Threejs.xrScene();
+    const x=XR8.Threejs.xrScene(),{scene,renderer}=x;camera=x.camera;
     renderer.outputEncoding=T.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+    camera.position.set(0,EYE_HEIGHT,0);
     XR8.XrController.updateCameraProjectionMatrix({origin:camera.position,facing:camera.quaternion});
     home.add(new T.HemisphereLight(0xffffff,0xd8d0c0,.75));
-    const key=new T.DirectionalLight(0xffffff,.8);key.position.set(-9,30,12);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.radius=5;key.shadow.bias=-.002;
+    key=new T.DirectionalLight(0xffffff,.8);key.position.set(-9,30,12);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.radius=5;key.shadow.bias=-.002;
     home.add(key,key.target);
     const ground=new T.Mesh(new T.PlaneGeometry(TOP_IN,TOP_IN),new T.ShadowMaterial({opacity:.32}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;home.add(ground);
-    scene.add(anchor);
-    new T.GLTFLoader().load(HOME,g=>{
+    const line=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false,side:T.DoubleSide});
+    ring.add(new T.Mesh(new T.RingGeometry(3.3,3.5,64),line),new T.Mesh(new T.CircleGeometry(.22,24),line));ring.rotation.x=-Math.PI/2;
+    scene.add(anchor,ring);
+    house.then(g=>{
       g.scene.scale.setScalar(INCHES_PER_METER);
-      g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});
+      g.scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
       home.add(g.scene);stats.home=true;
-    },undefined,()=>{failed=true;show('stop','failed',true);});
-    startedAt=performance.now();show('scan','scan');
-    stats.key=key;
+    }).catch(e=>{console.error(e);stop('failed');});
+    searchAt=performance.now();show('scan','scan','any');
   },
   onUpdate(){
-    if(failed)return;
-    const now=performance.now();
-    if(anchor.visible){
-      // light and shadow distances are in inches, so the shadow box follows the size the tracker reports
-      const c=stats.key.shadow.camera,s=anchor.scale.x;
-      if(Math.abs(c.right-14*s)>.05*s){c.left=c.bottom=-14*s;c.right=c.top=14*s;c.near=5*s;c.far=70*s;c.updateProjectionMatrix();}
-      if(now-seenAt>450){anchor.visible=false;good=0;}
-    }
-    if(!anchor.visible){
-      const wait=now-Math.max(seenAt,startedAt);
-      if(everFound){if(wait>900)show('scan','lost');}
-      else if(wait>8000)show('scan','far');
-    }
+    const now=performance.now(),dt=Math.min(.1,(now-lastFrame)/1000);lastFrame=now;
+    if(state==='scan'&&now-searchAt>SEARCH_MS)free('free');
+    if(state==='free'){ring.visible=onPlane(innerWidth/2,innerHeight*.46,FLOOR,UP);if(ring.visible)ring.position.copy(hit);}
+    if(!anchor.visible)return;
+    const k=1-Math.exp(-dt*16);
+    for(const f in want)now3[f]+=(want[f]-now3[f])*k;
+    model.position.set(now3.x,now3.y,0);model.rotation.z=now3.turn;model.scale.setScalar(now3.size);
+    // the shadow box is measured in world units, so it follows the home's size
+    const c=key.shadow.camera,s=anchor.scale.x*now3.size;
+    if(Math.abs(c.right-14*s)>.03*s){c.left=c.bottom=-14*s;c.right=c.top=14*s;c.near=5*s;c.far=70*s;c.updateProjectionMatrix();}
+    if(limitedAt&&state==='placed')say(now-limitedAt>1200?'slow':'placed');
   },
-  onCameraStatusChange({status,reason}){if(status==='failed'){failed=true;show('stop',reason==='DENY_CAMERA'?'denied':'failed',true);}},
-  onException(e){console.error(e);failed=true;show('stop','failed',true);},
-  listeners:[{event:'reality.imagefound',process:track},{event:'reality.imageupdated',process:track}]
+  onCameraStatusChange({status,reason}){if(status==='failed')stop(/MOTION|ORIENTATION/.test(reason||'')?'motion':reason==='DENY_CAMERA'?'denied':'failed');},
+  onException(e){console.error(e);stop('failed');},
+  listeners:[{event:'reality.imagefound',process:mark},{event:'reality.imageupdated',process:mark},
+    {event:'reality.trackingstatus',process:({detail:d})=>{stats.status=d.status+' '+d.reason;limitedAt=d.status==='LIMITED'?performance.now():0;if(!limitedAt&&state==='placed')say('placed');}}]
 };
-function size(){const c=document.getElementById('view'),r=Math.min(devicePixelRatio||1,2);c.width=Math.round(innerWidth*r);c.height=Math.round(innerHeight*r);}
-function start(){
-  window.THREE=T;size();
-  XR8.XrController.configure({disableWorldTracking:true,imageTargetData:targets()});
-  XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.Threejs.pipelineModule(),XR8.XrController.pipelineModule(),standModule]);
-  XR8.run({canvas:document.getElementById('view'),allowedDevices:XR8.XrConfig.device().ANY});
-  addEventListener('resize',size);
+function size(){const r=Math.min(devicePixelRatio||1,2);view.width=Math.round(innerWidth*r);view.height=Math.round(innerHeight*r);}
+const ready=Promise.all([loadCrops(),new Promise(ok=>window.XR8?ok():addEventListener('xrloaded',ok,{once:true}))]);
+ready.catch(()=>{});
+async function begin(){
+  // iPhone only shares its motion sensors after a tap, and only if asked during that tap
+  const ask=[window.DeviceMotionEvent,window.DeviceOrientationEvent].filter(E=>E&&E.requestPermission).map(E=>E.requestPermission());
+  show('load','load');
+  try{
+    if((await Promise.all(ask)).some(a=>a!=='granted'))return stop('motion');
+    await ready;
+    size();round++;
+    XR8.XrController.configure({disableWorldTracking:false,scale:'responsive',imageTargetData:targets()});
+    XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.Threejs.pipelineModule(),XR8.XrController.pipelineModule(),standModule]);
+    XR8.run({canvas:view,allowedDevices:XR8.XrConfig.device().ANY});
+    addEventListener('resize',size);
+  }catch(e){console.error(e);stop('failed');}
 }
-if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)show('stop','failed',true);
-else Promise.all([loadCrops(),new Promise(ok=>window.XR8?ok():addEventListener('xrloaded',ok,{once:true}))]).then(start).catch(e=>{console.error(e);failed=true;show('stop','failed',true);});
-window.standView={anchor,stats};
+document.getElementById('go').addEventListener('click',begin);
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)stop('failed');
+window.standView={anchor,model,stats,want,get state(){return state;},get easing(){return easing;}};
 </script>
 </body>
 </html>
