@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>The Summit on the stand | Lot 12, Unit J</title>
+<meta name="description" content="The Summit at Big Sky Quarry, Lot 12, set on the mark on top of the display column.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300..600&family=Cormorant+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<!-- 8th Wall open source engine 0.1.0, image targets only. MIT License, (c) 2026 Niantic Spatial, Inc. See xr/LICENSE -->
+<script async src="xr/xr.js" data-preload-chunks="slam"></script>
+<style>
+/* Aperture Global report dialect over a camera view: solid charcoal panels, hairlines, square corners, no shadows */
+:root{--charcoal:#0c1115;--white:#fff;--gray:#8e959c;--rule:rgba(255,255,255,.22);--serif:'Cormorant Garamond',Georgia,serif;--sans:'Archivo','Helvetica Neue',Arial,sans-serif;--pad:max(20px,env(safe-area-inset-left))}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--charcoal);color:var(--white);font:300 15px/1.55 var(--sans);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%!important;height:100%!important;display:block} /* three.js writes its own size on the canvas */
+.lbl{margin:0;font:400 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.28em}
+.bar{position:fixed;z-index:2;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(12px,env(safe-area-inset-top)) var(--pad) 12px;background:var(--charcoal);border-bottom:1px solid var(--rule)}
+.bar img{display:block;height:26px;width:auto}
+.bar a{display:flex;align-items:center;min-height:44px;color:inherit;text-decoration:none}
+.panel{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:16px var(--pad) max(18px,env(safe-area-inset-bottom));background:var(--charcoal);border-top:1px solid var(--rule)}
+.panel .lbl{color:var(--gray)}
+.panel h1{margin:4px 0 0;font:400 28px/1.1 var(--serif)}
+.panel p.msg{margin:6px 0 0;max-width:44ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts[hidden]{display:none}
+.acts button,.acts a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border:1px solid rgba(255,255,255,.55);border-radius:0;background:none;color:inherit;text-decoration:none;font:500 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.2em;cursor:pointer}
+.acts button{background:var(--white);color:var(--charcoal);border-color:var(--white)}
+.acts :focus-visible,.bar a:focus-visible{outline:2px solid var(--white);outline-offset:3px}
+/* the printed mark, drawn as a guide while the page looks for it */
+.guide{position:fixed;z-index:1;left:50%;top:46%;width:min(56vw,260px);transform:translate(-50%,-50%);opacity:0;transition:opacity .3s ease-out;pointer-events:none}
+[data-state=scan] .guide{opacity:.9}
+@media(orientation:landscape) and (max-height:520px){.bar{padding-top:4px;padding-bottom:4px}.panel{right:auto;width:min(330px,42vw);padding-top:10px;border-right:1px solid var(--rule)}.panel h1{font-size:24px}.guide{width:150px;top:52%}}
+@media(prefers-reduced-motion:reduce){.guide{transition:none}}
+</style>
+</head>
+<body data-state="load">
+<canvas id="view"></canvas>
+<svg class="guide" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M2 26V2h24M174 2h24v24M198 174v24h-24M26 198H2v-24"/><circle cx="100" cy="100" r="22"/><path d="M100 50v100M50 100h100"/></svg>
+<header class="bar"><img src="logo-ondark.svg" alt="Aperture Global Real Estate" width="117" height="26"><a class="lbl" href="./">Close</a></header>
+<section class="panel" role="status">
+  <p class="lbl">Big Sky Quarry · Lot 12</p>
+  <h1>The Summit</h1>
+  <p class="msg" id="msg">Getting the camera ready.</p>
+  <div class="acts" id="acts" hidden><button type="button" id="again">Try again</button><a href="./">Other views</a></div>
+</section>
+<script>
+// Finds the print on top of the display column in the camera picture and stands the home on its mark.
+// The column is 24 in square. Each target is the middle 18 x 24 in of a top design, so its center is the mark; sizes below are
+// in inches from the mark: x to the right, y toward the back panel, z up. Both designs are listed until one is printed.
+const TOP_IN=24, HOME='house-table.glb', INCHES_PER_METER=39.3701, ART=2304, PX=96;
+const CROP={left:288,top:0,width:1728,height:2304}, CROPS=[{file:'top-bold',...CROP},{file:'top-light',...CROP}];
+let round=0;
+// The engine only starts a target afresh when its image address changes, so each round gets new addresses for the same
+// files, already in memory. Without this a restarted search would continue from the pose that was just thrown out.
+const loadCrops=()=>Promise.all(CROPS.map(async c=>{const r=await fetch('target/'+c.file+'.png');if(!r.ok)throw new Error('target '+r.status);c.blob=await r.blob();}));
+const targets=()=>CROPS.map((c,i)=>({name:i+'.'+round,type:'PLANAR',imagePath:freshUrl(c),metadata:null,
+  properties:{left:c.left,top:c.top,width:c.width,height:c.height,isRotated:false,originalWidth:ART,originalHeight:ART}}));
+function freshUrl(c){const old=c.url;c.url=URL.createObjectURL(c.blob);if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);return c.url;}
+const MSG={
+  load:'Getting the camera ready.',
+  scan:'Point your phone at the mark on top of the column.',
+  far:'Step back until the whole top of the column is in view.',
+  found:'Walk around the column to see each side.',
+  lost:'Point your phone back at the top of the column.',
+  denied:'The camera is turned off for this page. Allow the camera, then try again.',
+  failed:'This browser could not open the camera view. The other views still work.'};
+const body=document.body,msg=document.getElementById('msg'),acts=document.getElementById('acts');
+function show(state,text,stuck){body.dataset.state=state;if(msg.textContent!==MSG[text])msg.textContent=MSG[text];acts.hidden=!stuck;}
+document.getElementById('again').addEventListener('click',()=>location.reload());
+
+const T=THREE,anchor=new T.Group(),home=new T.Group();
+anchor.visible=false;anchor.add(home);
+home.rotation.x=Math.PI/2; // the home stands up from the print
+const goal={p:new T.Vector3(),q:new T.Quaternion(),s:1},n=new T.Vector3(),eye=new T.Vector3(),qi=new T.Quaternion();
+let good=0,seenAt=0,resetAt=0,startedAt=0,everFound=false,failed=false;
+const stats={resets:0,rejected:0};
+
+// A flat print has two camera positions that look nearly alike, one the mirror of the other. The wrong one puts the
+// viewer below the horizon of the top or behind the back panel, so either sign means: discard it and look again.
+function plausible(d,c){
+  const cam=XR8.Threejs.xrScene().camera;
+  goal.q.set(d.rotation.x,d.rotation.y,d.rotation.z,d.rotation.w);goal.s=d.scale/(c.height/PX);
+  goal.p.set((ART/2-c.left-c.width/2)/PX,(c.top+c.height/2-ART/2)/PX,0).multiplyScalar(goal.s).applyQuaternion(goal.q).add(d.position); // from the crop's center to the mark
+  n.set(0,0,1).applyQuaternion(goal.q).applyQuaternion(qi.copy(cam.quaternion).invert()); // the print's upward direction as the phone sees it
+  eye.copy(cam.position).sub(goal.p).applyQuaternion(qi.copy(goal.q).invert()).divideScalar(goal.s); // viewer, in inches from the mark
+  return n.y>-.08&&eye.z>2&&eye.y<11;
+}
+const lastGood=[];
+function track({detail:d}){
+  const [i,r]=d.name.split('.').map(Number);
+  if(r!==round)return;
+  const now=performance.now();
+  if(!plausible(d,CROPS[i])){
+    stats.rejected++;
+    if(now-Math.max(seenAt,resetAt)>350){resetAt=now;round++;good=0;stats.resets++;XR8.XrController.configure({imageTargetData:targets()});}
+    return;
+  }
+  // if both designs report at once, follow the first in the list
+  lastGood[i]=now;for(let k=0;k<i;k++)if(now-(lastGood[k]||-1e9)<120)return;
+  seenAt=now;good++;
+  if(!anchor.visible){
+    if(good<3)return; // a few agreeing frames before anything appears
+    anchor.position.copy(goal.p);anchor.quaternion.copy(goal.q);anchor.scale.setScalar(goal.s);anchor.visible=true;everFound=true;show('found','found');
+  }else{
+    // steady when still, quick when the phone moves
+    const off=anchor.position.distanceTo(goal.p)/goal.s+anchor.quaternion.angleTo(goal.q)*12,k=Math.min(1,.25+off*1.5);
+    anchor.position.lerp(goal.p,k);anchor.quaternion.slerp(goal.q,k);anchor.scale.setScalar(anchor.scale.x+(goal.s-anchor.scale.x)*k);
+  }
+}
+const standModule={
+  name:'stand',
+  onStart(){
+    const {scene,camera,renderer}=XR8.Threejs.xrScene();
+    renderer.outputEncoding=T.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+    XR8.XrController.updateCameraProjectionMatrix({origin:camera.position,facing:camera.quaternion});
+    home.add(new T.HemisphereLight(0xffffff,0xd8d0c0,.75));
+    const key=new T.DirectionalLight(0xffffff,.8);key.position.set(-9,30,12);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.radius=5;key.shadow.bias=-.002;
+    home.add(key,key.target);
+    const ground=new T.Mesh(new T.PlaneGeometry(TOP_IN,TOP_IN),new T.ShadowMaterial({opacity:.32}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;home.add(ground);
+    scene.add(anchor);
+    new T.GLTFLoader().load(HOME,g=>{
+      g.scene.scale.setScalar(INCHES_PER_METER);
+      g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;}});
+      home.add(g.scene);stats.home=true;
+    },undefined,()=>{failed=true;show('stop','failed',true);});
+    startedAt=performance.now();show('scan','scan');
+    stats.key=key;
+  },
+  onUpdate(){
+    if(failed)return;
+    const now=performance.now();
+    if(anchor.visible){
+      // light and shadow distances are in inches, so the shadow box follows the size the tracker reports
+      const c=stats.key.shadow.camera,s=anchor.scale.x;
+      if(Math.abs(c.right-14*s)>.05*s){c.left=c.bottom=-14*s;c.right=c.top=14*s;c.near=5*s;c.far=70*s;c.updateProjectionMatrix();}
+      if(now-seenAt>450){anchor.visible=false;good=0;}
+    }
+    if(!anchor.visible){
+      const wait=now-Math.max(seenAt,startedAt);
+      if(everFound){if(wait>900)show('scan','lost');}
+      else if(wait>8000)show('scan','far');
+    }
+  },
+  onCameraStatusChange({status,reason}){if(status==='failed'){failed=true;show('stop',reason==='DENY_CAMERA'?'denied':'failed',true);}},
+  onException(e){console.error(e);failed=true;show('stop','failed',true);},
+  listeners:[{event:'reality.imagefound',process:track},{event:'reality.imageupdated',process:track}]
+};
+function size(){const c=document.getElementById('view'),r=Math.min(devicePixelRatio||1,2);c.width=Math.round(innerWidth*r);c.height=Math.round(innerHeight*r);}
+function start(){
+  window.THREE=T;size();
+  XR8.XrController.configure({disableWorldTracking:true,imageTargetData:targets()});
+  XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.Threejs.pipelineModule(),XR8.XrController.pipelineModule(),standModule]);
+  XR8.run({canvas:document.getElementById('view'),allowedDevices:XR8.XrConfig.device().ANY});
+  addEventListener('resize',size);
+}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)show('stop','failed',true);
+else Promise.all([loadCrops(),new Promise(ok=>window.XR8?ok():addEventListener('xrloaded',ok,{once:true}))]).then(start).catch(e=>{console.error(e);failed=true;show('stop','failed',true);});
+window.standView={anchor,stats};
+</script>
+</body>
+</html>
